@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Queue Management – CrowdSense AI</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:#020617; color:white; font-family:'Segoe UI',sans-serif;
+  min-height:100vh; padding:28px 40px;
+  background-image: radial-gradient(ellipse at 90% 10%, rgba(168,85,247,0.07) 0%, transparent 60%);
+}
+a.back { color:#475569; text-decoration:none; font-size:.9rem;
+  display:inline-flex; align-items:center; gap:6px; transition:color .2s; }
+a.back:hover { color:#a855f7; }
+
+.header { display:flex; align-items:center; gap:16px; margin:20px 0 28px; }
+.hicon { width:52px; height:52px; border-radius:14px; background:rgba(168,85,247,0.2);
+  display:flex; align-items:center; justify-content:center; font-size:1.6rem; }
+.header h1 { font-size:1.8rem; font-weight:800; }
+.header p  { color:#475569; font-size:.9rem; }
+
+.layout { display:grid; grid-template-columns:1fr 1fr; gap:24px; max-width:1060px; }
+.panel { background:#0f172a; border:1.5px solid #1e3a5f; border-radius:20px; padding:26px; }
+.panel h2 { font-size:1.05rem; font-weight:700; margin-bottom:18px; }
+
+/* ── Tabs ── */
+.tabs { display:flex; gap:8px; margin-bottom:18px; }
+.tab {
+  flex:1; padding:10px; border-radius:11px; border:1.5px solid #1e3a5f;
+  background:transparent; color:#475569; font-size:.88rem; font-weight:600;
+  cursor:pointer; transition:all .2s; text-align:center;
+}
+.tab.active { border-color:#a855f7; color:#a855f7; background:rgba(168,85,247,0.1); }
+
+/* ── Upload ── */
+.dropzone {
+  border:2px dashed #1e3a5f; border-radius:14px; padding:36px 20px;
+  text-align:center; cursor:pointer; transition:all .2s;
+  position:relative; background:#020617;
+}
+.dropzone:hover, .dropzone.over { border-color:#a855f7; background:rgba(168,85,247,0.05); }
+.dropzone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+.drop-icon { font-size:2.4rem; margin-bottom:10px; }
+.drop-text { color:#475569; font-size:.88rem; }
+.drop-text span { color:#a855f7; font-weight:600; }
+
+#preview { width:100%; max-height:220px; object-fit:contain;
+  border-radius:12px; margin:14px 0; border:1px solid #1e3a5f; display:none; }
+
+.btn-analyze {
+  width:100%; padding:13px; margin-top:12px;
+  background:linear-gradient(90deg,#a855f7,#ec4899);
+  border:none; border-radius:12px; color:white;
+  font-size:.95rem; font-weight:700; cursor:pointer; transition:opacity .2s;
+}
+.btn-analyze:hover   { opacity:.85; }
+.btn-analyze:disabled { opacity:.4; cursor:not-allowed; }
+
+/* ── Camera ── */
+.cam-area { position:relative; }
+#camFeed {
+  width:100%; border-radius:12px; border:1.5px solid #a855f7;
+  background:#000; display:none; max-height:220px; object-fit:cover;
+}
+.cam-ph {
+  width:100%; height:190px; border-radius:12px; border:2px dashed #1e3a5f;
+  background:#020617; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; color:#1e3a5f; gap:8px;
+}
+.cam-ph .ph-icon { font-size:2.5rem; }
+.cam-ph p { font-size:.83rem; }
+
+.live-badge {
+  position:absolute; top:9px; left:9px;
+  background:rgba(239,68,68,.9); color:white; font-size:.7rem; font-weight:700;
+  padding:3px 10px; border-radius:20px; display:none; align-items:center; gap:4px;
+}
+.live-dot { width:6px; height:6px; border-radius:50%; background:white; animation:blink .8s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+.cam-btns { display:flex; gap:8px; margin-top:12px; }
+.btn-sec {
+  flex:1; padding:11px; background:transparent; border:1.5px solid #1e3a5f;
+  border-radius:11px; color:#94a3b8; font-size:.85rem; font-weight:600;
+  cursor:pointer; transition:all .2s;
+}
+.btn-sec:hover    { border-color:#a855f7; color:#a855f7; }
+.btn-sec:disabled { opacity:.35; cursor:not-allowed; }
+.btn-snap {
+  flex:1; padding:11px; background:rgba(168,85,247,0.15); border:1.5px solid #a855f7;
+  border-radius:11px; color:#a855f7; font-size:.85rem; font-weight:700;
+  cursor:pointer; transition:all .2s;
+}
+.btn-snap:hover    { background:rgba(168,85,247,0.3); }
+.btn-snap:disabled { opacity:.35; cursor:not-allowed; }
+
+.auto-row {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-top:10px; padding:8px 12px; background:#020617;
+  border-radius:10px; border:1px solid #1e3a5f;
+}
+.auto-row span { font-size:.82rem; color:#64748b; }
+.toggle { position:relative; width:38px; height:20px; cursor:pointer; }
+.toggle input { opacity:0; width:0; height:0; }
+.slider { position:absolute; inset:0; border-radius:20px; background:#1e3a5f; transition:.3s; }
+.slider:before { content:''; position:absolute; width:14px; height:14px;
+  left:3px; top:3px; border-radius:50%; background:white; transition:.3s; }
+.toggle input:checked + .slider { background:#a855f7; }
+.toggle input:checked + .slider:before { transform:translateX(18px); }
+
+/* ── Results ── */
+.empty-state { text-align:center; padding:44px 20px; color:#1e3a5f; }
+.empty-state .ei { font-size:3rem; margin-bottom:10px; }
+
+.result-wrap { animation:fadeIn .3s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.count-box {
+  background:#020617; border:1.5px solid #a855f7;
+  border-radius:14px; text-align:center; padding:16px 0; margin-bottom:14px;
+}
+.count-num { font-size:3.2rem; font-weight:900; line-height:1; }
+.count-lbl { font-size:.82rem; color:#64748b; margin-top:4px; }
+
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.stat-box { background:#020617; border:1px solid #1e3a5f; border-radius:12px; padding:12px; text-align:center; }
+.stat-lbl { font-size:.7rem; color:#475569; text-transform:uppercase; letter-spacing:.06em; margin-bottom:5px; }
+.stat-val { font-size:.95rem; font-weight:700; }
+
+.badge { display:inline-block; padding:3px 12px; border-radius:30px; font-size:.78rem; font-weight:700; }
+.badge.Low      { background:rgba(34,197,94,.15);  color:#22c55e; border:1px solid rgba(34,197,94,.3); }
+.badge.Medium   { background:rgba(245,158,11,.15); color:#f59e0b; border:1px solid rgba(245,158,11,.3); }
+.badge.High     { background:rgba(239,68,68,.15);  color:#ef4444; border:1px solid rgba(239,68,68,.3); }
+.badge.Safe     { background:rgba(34,197,94,.15);  color:#22c55e; border:1px solid rgba(34,197,94,.3); }
+.badge.Moderate { background:rgba(245,158,11,.15); color:#f59e0b; border:1px solid rgba(245,158,11,.3); }
+.badge.Crowded  { background:rgba(239,68,68,.15);  color:#ef4444; border:1px solid rgba(239,68,68,.3); }
+.badge.Critical { background:rgba(239,68,68,.25);  color:#ef4444; border:1px solid #ef4444; }
+
+.rec-box { background:#020617; border:1px solid #1e3a5f; border-radius:12px;
+  padding:12px 14px; font-size:.83rem; color:#64748b; line-height:1.5; }
+
+.loading-bar { text-align:center; padding:40px 0; color:#a855f7; }
+.spinner { display:inline-block; width:28px; height:28px; border:3px solid #1e3a5f;
+  border-top-color:#a855f7; border-radius:50%; animation:spin .8s linear infinite; margin-bottom:10px; }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+canvas#snapCanvas { display:none; }
+</style>
+</head>
+<body>
+
+<a class="back" href="/">← Back to Dashboard</a>
+
+<div class="header">
+  <div class="hicon">📷</div>
+  <div>
+    <h1>Queue Management</h1>
+    <p>YOLOv8 crowd analysis — upload a photo or use your live camera</p>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- ── LEFT: Input ── -->
+  <div class="panel">
+    <h2>📤 Capture Queue</h2>
+
+    <div class="tabs">
+      <div class="tab active" id="tabUpload" onclick="switchTab('upload')">⬆ Upload Image</div>
+      <div class="tab"        id="tabCamera" onclick="switchTab('camera')">📹 Live Camera</div>
+    </div>
+
+    <!-- Upload section -->
+    <div id="secUpload">
+      <div class="dropzone" id="dropzone"
+           ondragover="event.preventDefault();this.classList.add('over')"
+           ondragleave="this.classList.remove('over')"
+           ondrop="handleDrop(event)">
+        <input type="file" accept="image/*" onchange="handleFile(this.files[0])">
+        <div class="drop-icon">📂</div>
+        <div class="drop-text">Drag & drop a queue image here<br>or <span>click to browse</span></div>
+      </div>
+      <img id="preview" alt="Preview">
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyzeUpload()" disabled>
+        🔍 Analyze with YOLO AI
+      </button>
+    </div>
+
+    <!-- Camera section -->
+    <div id="secCamera" style="display:none">
+      <div class="cam-area">
+        <div class="cam-ph" id="camPH">
+          <div class="ph-icon">📹</div>
+          <p>Camera not started</p>
+          <p style="font-size:.76rem;color:#334155">Click Start Camera below</p>
+        </div>
+        <video id="camFeed" autoplay playsinline muted></video>
+        <div class="live-badge" id="liveBadge"><div class="live-dot"></div>LIVE</div>
+        <canvas id="snapCanvas"></canvas>
+      </div>
+      <div class="cam-btns">
+        <button class="btn-sec"  id="btnStart" onclick="startCamera()">▶ Start Camera</button>
+        <button class="btn-snap" id="btnSnap"  onclick="snapAndAnalyze()" disabled>📸 Snap & Analyze</button>
+        <button class="btn-sec"  id="btnStop"  onclick="stopCamera()" disabled>⏹ Stop</button>
+      </div>
+      <div class="auto-row">
+        <span>🔄 Auto-analyze every 5 seconds</span>
+        <label class="toggle">
+          <input type="checkbox" id="autoToggle" onchange="toggleAuto()">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: Results ── -->
+  <div class="panel">
+    <h2>📊 Analysis Results</h2>
+    <div id="resultArea">
+      <div class="empty-state">
+        <div class="ei">📷</div>
+        <p style="color:#475569;font-size:.95rem">No analysis yet</p>
+        <p style="color:#1e3a5f;margin-top:8px;font-size:.82rem">
+          Upload a photo or start the live camera to begin
+        </p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let selectedFile = null, camStream = null, autoTimer = null, analyzing = false;
+
+/* ── Tab switch ── */
+function switchTab(tab) {
+  document.getElementById('tabUpload').classList.toggle('active', tab === 'upload');
+  document.getElementById('tabCamera').classList.toggle('active', tab === 'camera');
+  document.getElementById('secUpload').style.display = tab === 'upload' ? '' : 'none';
+  document.getElementById('secCamera').style.display = tab === 'camera' ? '' : 'none';
+  if (tab === 'upload') stopCamera();
+}
+
+/* ── Upload ── */
+function handleFile(file) {
+  if (!file) return;
+  selectedFile = file;
+  document.getElementById('dropzone').classList.remove('over');
+  const r = new FileReader();
+  r.onload = e => {
+    const img = document.getElementById('preview');
+    img.src = e.target.result;
+    img.style.display = 'block';
+  };
+  r.readAsDataURL(file);
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('image/')) handleFile(f);
+}
+
+async function analyzeUpload() {
+  if (!selectedFile) return;
+  document.getElementById('analyzeBtn').disabled = true;
+  showLoading();
+  const fd = new FormData();
+  fd.append('image', selectedFile);
+  try {
+    const res  = await fetch('/api/upload', { method: 'POST', body: fd });
+    showResult(await res.json());
+  } catch(e) { showError(e.message); }
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+/* ── Camera ── */
+async function startCamera() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width:640, height:480 }, audio: false });
+    const v = document.getElementById('camFeed');
+    v.srcObject = camStream;
+    v.style.display = 'block';
+    document.getElementById('camPH').style.display = 'none';
+    document.getElementById('liveBadge').style.display = 'flex';
+    document.getElementById('btnSnap').disabled  = false;
+    document.getElementById('btnStop').disabled  = false;
+    document.getElementById('btnStart').disabled = true;
+  } catch(e) {
+    alert('Camera error: ' + e.message + '\n\nMake sure you allow camera access.');
+  }
+}
+
+function stopCamera() {
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  clearInterval(autoTimer); autoTimer = null;
+  document.getElementById('camFeed').style.display = 'none';
+  document.getElementById('camPH').style.display   = 'flex';
+  document.getElementById('liveBadge').style.display = 'none';
+  document.getElementById('btnSnap').disabled  = true;
+  document.getElementById('btnStop').disabled  = true;
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('autoToggle').checked = false;
+}
+
+function snapAndAnalyze() {
+  if (!camStream || analyzing) return;
+  const v = document.getElementById('camFeed');
+  const c = document.getElementById('snapCanvas');
+  c.width  = v.videoWidth  || 640;
+  c.height = v.videoHeight || 480;
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  sendFrame(c.toDataURL('image/jpeg', 0.85));
+}
+
+function toggleAuto() {
+  const on = document.getElementById('autoToggle').checked;
+  if (on) {
+    if (!camStream) {
+      alert('Start the camera first!');
+      document.getElementById('autoToggle').checked = false;
+      return;
+    }
+    snapAndAnalyze();
+    autoTimer = setInterval(snapAndAnalyze, 5000);
+  } else {
+    clearInterval(autoTimer); autoTimer = null;
+  }
+}
+
+async function sendFrame(frame) {
+  if (analyzing) return;
+  analyzing = true;
+  showLoading();
+  try {
+    const res = await fetch('/api/capture', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ frame })
+    });
+    showResult(await res.json());
+  } catch(e) { showError(e.message); }
+  analyzing = false;
+}
+
+/* ── Render ── */
+function showLoading() {
+  document.getElementById('resultArea').innerHTML = `
+    <div class="loading-bar">
+      <div class="spinner"></div>
+      <div>Running YOLO detection…</div>
+      <div style="color:#475569;font-size:.8rem;margin-top:5px">Detecting people in image</div>
+    </div>`;
+}
+
+function showError(msg) {
+  document.getElementById('resultArea').innerHTML =
+    `<p style="color:#ef4444;padding:20px 0">❌ Error: ${msg}</p>`;
+}
+
+function showResult(d) {
+  if (d.error) { showError(d.error); return; }
+
+  const rec =
+    d.risk === 'Critical' ? 'Very high crowd! Avoid this queue — try a different counter or return later.' :
+    d.risk === 'Crowded'  ? 'High crowd levels. Consider returning during off-peak hours.' :
+    d.risk === 'Moderate' ? `Moderate crowd. Expect around ${d.waiting_time} mins wait.` :
+    'Low crowd detected. Great time — minimal waiting expected!';
+
+  document.getElementById('resultArea').innerHTML = `
+    <div class="result-wrap">
+      ${d.annotated
+        ? `<img src="${d.annotated}" style="width:100%;border-radius:12px;border:1px solid #1e3a5f;margin-bottom:14px" alt="YOLO annotated">`
+        : ''}
+      <div class="count-box">
+        <div class="count-num">${d.people}</div>
+        <div class="count-lbl">People Detected by YOLO</div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-lbl">Density</div>
+          <div class="stat-val"><span class="badge ${d.density}">${d.density}</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">Risk Level</div>
+          <div class="stat-val"><span class="badge ${d.risk}">${d.risk}</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">Crowd Status</div>
+          <div class="stat-val"><span class="badge ${d.status}">${d.status}</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-lbl">Est. Wait Time</div>
+          <div class="stat-val" style="color:#06b6d4">${d.waiting_time} mins</div>
+        </div>
+      </div>
+      <div class="rec-box">💡 ${rec}</div>
+    </div>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Temple Crowd – CrowdSense AI</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:#020617; color:white; font-family:'Segoe UI',sans-serif;
+  min-height:100vh; padding:28px 40px;
+  background-image: radial-gradient(ellipse at 80% 20%, rgba(249,115,22,0.07) 0%, transparent 60%);
+}
+a.back { color:#475569; text-decoration:none; font-size:.9rem;
+  display:inline-flex; align-items:center; gap:6px; transition:color .2s; }
+a.back:hover { color:#f97316; }
+.header { display:flex; align-items:center; gap:16px; margin:20px 0 24px; }
+.hicon { width:52px; height:52px; border-radius:14px; background:rgba(249,115,22,0.2);
+  display:flex; align-items:center; justify-content:center; font-size:1.6rem; }
+.header h1 { font-size:1.8rem; font-weight:800; }
+.header p  { color:#475569; font-size:.9rem; }
+
+/* ── Search bar ── */
+.search-row {
+  display:flex; gap:12px; margin-bottom:14px; max-width:620px;
+}
+.search-wrap { position:relative; flex:1; }
+.search-input {
+  width:100%; padding:13px 16px 13px 44px;
+  background:#0f172a; border:1.5px solid #1e3a5f;
+  border-radius:12px; color:white; font-size:1rem;
+  outline:none; transition:border-color .2s;
+}
+.search-input:focus { border-color:#f97316; }
+.search-input::placeholder { color:#334155; }
+.search-icon {
+  position:absolute; left:14px; top:50%; transform:translateY(-50%);
+  font-size:1rem; color:#334155; pointer-events:none;
+}
+.btn-search {
+  padding:0 22px; background:linear-gradient(90deg,#f97316,#ef4444);
+  border:none; border-radius:12px; color:white;
+  font-size:.95rem; font-weight:600; cursor:pointer; transition:opacity .2s;
+}
+.btn-search:hover { opacity:.85; }
+.btn-clear {
+  padding:0 16px; background:transparent; border:1.5px solid #1e3a5f;
+  border-radius:12px; color:#94a3b8; font-size:.9rem; cursor:pointer; transition:all .2s;
+}
+.btn-clear:hover { border-color:#f97316; color:#f97316; }
+
+/* ── Filter chips ── */
+.filter-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px; align-items:center; }
+.filter-label { font-size:.8rem; color:#475569; margin-right:4px; }
+.chip {
+  padding:6px 14px; border-radius:30px; background:#0f172a;
+  border:1px solid #1e3a5f; font-size:.8rem; cursor:pointer;
+  transition:all .2s; color:#94a3b8;
+}
+.chip:hover  { border-color:#f97316; color:#f97316; }
+.chip.active { border-color:#f97316; color:#f97316; background:rgba(249,115,22,0.1); }
+
+/* ── Status bar ── */
+.status-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:18px;
+}
+.scan-msg { color:#f97316; font-size:.88rem; display:flex; align-items:center; gap:7px; }
+.pulse-dot { width:7px; height:7px; border-radius:50%; background:#f97316;
+  animation:pulse 1s infinite; flex-shrink:0; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+.result-count { font-size:.82rem; color:#475569; }
+
+/* ── No results ── */
+.no-results {
+  text-align:center; padding:60px 20px; color:#1e3a5f;
+  grid-column:1/-1;
+}
+.no-results .nr-icon { font-size:3rem; margin-bottom:12px; }
+.no-results p { font-size:.9rem; }
+
+/* ── Grid ── */
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:22px; }
+
+/* ── Card ── */
+.card {
+  background:#0f172a; border:1.5px solid #1e3a5f; border-radius:20px;
+  overflow:hidden; animation:fadeIn .4s ease both;
+  transition:transform .2s, box-shadow .2s;
+}
+.card:hover { transform:translateY(-4px); box-shadow:0 16px 40px rgba(249,115,22,.12); }
+@keyframes fadeIn { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+
+.card-img { width:100%; height:170px; object-fit:cover; border-bottom:1px solid #1e3a5f; }
+.card-img-ph { width:100%; height:170px; background:#0a1628;
+  display:flex; align-items:center; justify-content:center;
+  color:#1e3a5f; font-size:3.5rem; border-bottom:1px solid #1e3a5f; }
+
+/* Highlight matched text */
+.card-img-ph.highlight-card { border:2px solid #f97316; }
+mark { background:rgba(249,115,22,0.3); color:#f97316; border-radius:3px; padding:0 2px; }
+
+.card-body { padding:20px; }
+.card-body h2 { font-size:1.1rem; font-weight:700; margin-bottom:4px; }
+.location { font-size:.8rem; color:#475569; margin-bottom:16px; }
+
+.row { display:flex; justify-content:space-between; align-items:center; margin:8px 0; }
+.rlabel { font-size:.8rem; color:#64748b; }
+.rval   { font-size:.9rem; font-weight:600; }
+
+.badge { padding:3px 12px; border-radius:30px; font-size:.78rem; font-weight:700; }
+.badge.Low    { background:rgba(34,197,94,.15);  color:#22c55e; border:1px solid rgba(34,197,94,.3); }
+.badge.Medium { background:rgba(245,158,11,.15); color:#f59e0b; border:1px solid rgba(245,158,11,.3); }
+.badge.High   { background:rgba(239,68,68,.15);  color:#ef4444; border:1px solid rgba(239,68,68,.3); }
+
+.divider { height:1px; background:#1e3a5f; margin:12px 0; }
+.best-lbl { font-size:.78rem; color:#475569; margin-bottom:3px; }
+.best-val { color:#f97316; font-weight:700; font-size:.9rem; }
+
+/* Skeleton */
+.skeleton { background:#0f172a; border:1.5px solid #1e3a5f; border-radius:20px; overflow:hidden; }
+.sk-img  { width:100%; height:170px; background:#1e3a5f; animation:sk 1.2s infinite; }
+.sk-body { padding:20px; }
+.sk-line { height:12px; border-radius:6px; background:#1e3a5f; margin:9px 0; animation:sk 1.2s infinite; }
+.sk-line.s { width:55%; }
+@keyframes sk { 0%,100%{opacity:.4} 50%{opacity:.9} }
+</style>
+</head>
+<body>
+
+<a class="back" href="/">← Back to Dashboard</a>
+
+<div class="header">
+  <div class="hicon">🛕</div>
+  <div>
+    <h1>Temple Crowd Monitor</h1>
+    <p>Real-time visitor count via YOLOv8 on stored temple images</p>
+  </div>
+</div>
+
+<!-- Search bar -->
+<div class="search-row">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" id="searchInput" type="text"
+      placeholder="Search temple name or location…"
+      oninput="filterCards()" onkeydown="if(event.key==='Escape') clearSearch()">
+  </div>
+  <button class="btn-search" onclick="filterCards()">Search</button>
+  <button class="btn-clear"  onclick="clearSearch()">✕ Clear</button>
+</div>
+
+<!-- Filter chips -->
+<div class="filter-row">
+  <span class="filter-label">Filter by:</span>
+  <div class="chip active" data-filter="all"    onclick="setFilter('all')">All</div>
+  <div class="chip"        data-filter="High"   onclick="setFilter('High')">🔴 High Crowd</div>
+  <div class="chip"        data-filter="Medium" onclick="setFilter('Medium')">🟡 Medium Crowd</div>
+  <div class="chip"        data-filter="Low"    onclick="setFilter('Low')">🟢 Low Crowd</div>
+</div>
+
+<!-- Status -->
+<div class="status-bar">
+  <div class="scan-msg" id="scanMsg">
+    <div class="pulse-dot"></div> Running YOLO scan on temple images…
+  </div>
+  <div class="result-count" id="resultCount"></div>
+</div>
+
+<!-- Cards grid -->
+<div class="grid" id="grid">
+  <div class="skeleton"><div class="sk-img"></div><div class="sk-body">
+    <div class="sk-line"></div><div class="sk-line s"></div><div class="sk-line"></div><div class="sk-line s"></div>
+  </div></div>
+  <div class="skeleton"><div class="sk-img"></div><div class="sk-body">
+    <div class="sk-line"></div><div class="sk-line s"></div><div class="sk-line"></div><div class="sk-line s"></div>
+  </div></div>
+  <div class="skeleton"><div class="sk-img"></div><div class="sk-body">
+    <div class="sk-line"></div><div class="sk-line s"></div><div class="sk-line"></div><div class="sk-line s"></div>
+  </div></div>
+</div>
+
+<script>
+let allTemples  = [];
+let activeFilter = 'all';
+
+/* ── Load all temple data from API ── */
+async function loadTemples() {
+  try {
+    allTemples = await (await fetch('/api/temples')).json();
+    document.getElementById('scanMsg').innerHTML = `✅ YOLO scan complete — ${allTemples.length} temples analyzed`;
+    renderCards(allTemples);
+  } catch(e) {
+    document.getElementById('scanMsg').textContent = '❌ Failed to load temple data.';
+    document.getElementById('grid').innerHTML = `<p style="color:#ef4444;padding:20px">${e.message}</p>`;
+  }
+}
+
+/* ── Render cards array ── */
+function renderCards(temples, query = '') {
+  document.getElementById('resultCount').textContent =
+    temples.length === allTemples.length
+      ? `Showing all ${temples.length}`
+      : `${temples.length} of ${allTemples.length} temples`;
+
+  if (!temples.length) {
+    document.getElementById('grid').innerHTML = `
+      <div class="no-results">
+        <div class="nr-icon">🔍</div>
+        <p>No temples found for "<strong>${query}</strong>"</p>
+        <p style="margin-top:8px;font-size:.8rem;color:#334155">Try a different name or clear the filter</p>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('grid').innerHTML = temples.map((t, i) => {
+    const name     = highlight(t.label,    query);
+    const location = highlight(t.location, query);
+    return `
+    <div class="card" style="animation-delay:${i * 0.08}s">
+      ${t.image
+        ? `<img class="card-img" src="${t.image}" alt="${t.label}">`
+        : `<div class="card-img-ph">🛕</div>`}
+      <div class="card-body">
+        <h2>${name}</h2>
+        <div class="location">📍 ${location} &nbsp;·&nbsp; ${t.deity}</div>
+        <div class="row">
+          <span class="rlabel">Crowd Status</span>
+          <span class="badge ${t.status}">${t.status}</span>
+        </div>
+        <div class="row">
+          <span class="rlabel">Visitors Detected (YOLO)</span>
+          <span class="rval">👥 ${t.count}</span>
+        </div>
+        <div class="row">
+          <span class="rlabel">Avg. Wait Time</span>
+          <span class="rval">${t.wait} mins</span>
+        </div>
+        <div class="divider"></div>
+        <div class="best-lbl">🕐 Best Time to Visit</div>
+        <div class="best-val">${t.best_time}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── Highlight matching text ── */
+function highlight(text, query) {
+  if (!query) return text;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+}
+
+/* ── Filter by search + status chip ── */
+function filterCards() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  let results = allTemples;
+
+  // Text search across name, location, deity
+  if (q) {
+    results = results.filter(t =>
+      t.label.toLowerCase().includes(q) ||
+      t.location.toLowerCase().includes(q) ||
+      t.deity.toLowerCase().includes(q)
+    );
+  }
+
+  // Crowd status chip
+  if (activeFilter !== 'all') {
+    results = results.filter(t => t.status === activeFilter);
+  }
+
+  renderCards(results, q);
+}
+
+/* ── Status chip filter ── */
+function setFilter(val) {
+  activeFilter = val;
+  document.querySelectorAll('.chip[data-filter]').forEach(c => {
+    c.classList.toggle('active', c.dataset.filter === val);
+  });
+  filterCards();
+}
+
+/* ── Clear search ── */
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  activeFilter = 'all';
+  document.querySelectorAll('.chip[data-filter]').forEach(c => {
+    c.classList.toggle('active', c.dataset.filter === 'all');
+  });
+  renderCards(allTemples);
+}
+
+loadTemples();
+</script>
+</body>
+</html>
